@@ -9,6 +9,7 @@
 // it is back. `--now` skips the wait.
 
 import { readFileSync, writeFileSync, existsSync, chmodSync, renameSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { loadConfig, openBrowser, alert, log, pause, SESSION, STATE } from "./src/setup.js";
 import { emptyState, diff, unlockBodies } from "./src/detect.js";
 import { profile, inbox, messagesFrom, LoggedOut, RateLimited } from "./src/instagram.js";
@@ -31,6 +32,18 @@ function saveJson(path, data) {
   writeFileSync(`${path}.tmp`, JSON.stringify(data, null, 2), { mode: 0o600 });
   renameSync(`${path}.tmp`, path);
 }
+// True unless macOS says it is in a dark wake (capabilities without
+// Graphics). If pmset cannot answer, assume awake and run.
+function awake() {
+  try {
+    const out = execFileSync("/usr/bin/pmset", ["-g", "systemstate"], { encoding: "utf8", timeout: 5000 });
+    const caps = out.match(/Capabilities are:(.*)/)?.[1];
+    return caps === undefined || /Graphics/.test(caps);
+  } catch {
+    return true;
+  }
+}
+
 const cfg = loadConfig();
 if (!existsSync(SESSION)) {
   log("No session yet. Run: npm run login");
@@ -50,6 +63,12 @@ if (!manual && state.last_run && Date.now() - state.last_run < GAP) process.exit
 // flaky network never turns into dozens of visits to Instagram a day.
 const RETRY = 60 * 60 * 1000;
 if (!manual && state.last_attempt && Date.now() - state.last_attempt < RETRY) process.exit(0);
+// A sleeping Mac still wakes itself briefly every 15 minutes or so (a "dark
+// wake", no screen). launchd starts the checker in those, but the Mac falls
+// back asleep within seconds, so the run freezes partway and times out. That
+// never finished a check and only added visits to Instagram overnight, so
+// scheduled runs now wait for a real wake, when the screen is on.
+if (!manual && !awake()) process.exit(0);
 const found = []; // [{ kind, handle, items }]
 const problems = []; // things Rayan should hear about
 let offline = false; // lost the internet partway (asleep, lid closed, Wi-Fi drop)
