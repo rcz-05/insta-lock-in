@@ -48,6 +48,7 @@ Plan these into step 5 (Mac checker) and the Worker before building it. Details 
 | 5. Mac checker (Playwright) | Working live 2026-09-28: baselines saved, a DM from the friend unlocked end to end. 5 of 8 profiles read posts; 3 read none (likely private or empty, Rayan to confirm). 2026-12-08: one post account had been unreadable since 2026-11-21 (gone or blocked) and sent a "Checker needs attention" push every check; Rayan had it removed, so 7 post accounts are watched |
 | 6. launchd schedule | Done 2026-09-28: `checker/install-schedule.sh` installs `com.insta-lock-in.checker` (every 15 minutes by clock time and on wake, with the 12 hour gate in `check.js`; logs to `checker/checker.log`) |
 | 7. Hardening | Done 2026-09-28: heartbeat, still waiting reminders, checker watchdog (15 min), atomic saves, alerts on partial failures and security checks. Web blocks: `block-web.sh` switched on for the Mac on 2026-11-08 (the checker bypasses it through its own DNS lookup); iPhone Screen Time web block being set up by Rayan |
+| 9. Passcode vault | Live 2026-12-08: Rayan's Screen Time passcode is held only by the Worker (`/vault`, `worker/src/vault.js`), AES-GCM encrypted with the `VAULT_KEY` secret (generated straight into Cloudflare, never displayed). He gets it back only by asking on the vault page and waiting 48 hours (`VAULT_DELAY_HOURS`, cancellable); the cron then pushes it. `npm run vault` in `worker/` makes and stores a new code and shows it only in a real terminal; never run it for him or read his terminal while it runs |
 | 8. Full cycle test | Live since 2026-09-28: scheduled runs at 10:51 AM, 11:30 PM (after the network fix) and 11:30 AM on 9-29 each started on their own, read all 8 profiles and the inbox, and unlocked real unreplied DMs |
 
 ## Infra facts
@@ -66,6 +67,8 @@ Plan these into step 5 (Mac checker) and the Worker before building it. Details 
 worker/src/logic.js     pure state machine, no I/O (readConfig, unlock, status, check, enforceCap, forceLock)
 worker/src/index.js     routes, token auth (constant time compare), KV load/save, Bark pushes, cron
 worker/src/checklist.js checklist page HTML (pure; viewing it never starts the clock)
+worker/src/vault.js     passcode vault timing rules (pure); vaultpage.js is its page
+worker/vault-setup.js   Rayan runs it himself: new Screen Time code into the vault
 worker/test/            node:test suites; run `npm test` in worker/
 worker/wrangler.toml    KV binding and caps/checklist vars
 checker/check.js        one checker run (`npm run check`, `npm run dry` prints without unlocking)
