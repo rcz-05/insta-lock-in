@@ -25,5 +25,8 @@ STORY_REQUIRED = "watched"
 DM_CAP_MIN = "10"
 DM_NAG_MIN = "5"
 DM_REQUIRED = "watched,replied"
+# Passcode vault: hours between asking for the Screen Time passcode and
+# getting it. The VAULT_KEY secret encrypts it; it is never stored in git.
+VAULT_DELAY_HOURS = "48"
 # Public base URL, used for the checklist link inside pushes.
 WORKER_URL = "https://insta-lock-in.rayancaszou.workers.dev"
